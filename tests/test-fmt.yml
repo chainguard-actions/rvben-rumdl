@@ -1,0 +1,33 @@
+name: Test fmt rewrites files
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create fixable markdown
+        run: |
+          mkdir -p "$RUNNER_TEMP/md-fmt"
+          printf '# Title\n\n\n\n##Missing space\n\nTrailing spaces here   \n' > "$RUNNER_TEMP/md-fmt/fix.md"
+          cp "$RUNNER_TEMP/md-fmt/fix.md" "$RUNNER_TEMP/original.md"
+      - id: action
+        uses: .
+        with:
+          command: fmt
+          path: ${{ runner.temp }}/md-fmt/fix.md
+          config: tests/fixtures/rumdl.toml
+          fail-on-error: "false"
+      - name: Assert file was rewritten
+        run: |
+          echo "--- after ---"
+          cat -A "$RUNNER_TEMP/md-fmt/fix.md"
+          if cmp -s "$RUNNER_TEMP/md-fmt/fix.md" "$RUNNER_TEMP/original.md"; then
+            echo "FAIL: file was not modified by fmt"
+            exit 1
+          fi
+          if ! grep -q '^## Missing space' "$RUNNER_TEMP/md-fmt/fix.md"; then
+            echo "FAIL: heading space not fixed"
+            exit 1
+          fi
+          echo "PASS"
