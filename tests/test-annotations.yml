@@ -1,0 +1,33 @@
+name: Test annotations report type
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create markdown with a violation
+        run: |
+          mkdir -p "$RUNNER_TEMP/md"
+          printf '# Title\n\n##Sub\n\nText.\n' > "$RUNNER_TEMP/md/dirty.md"
+      - id: action
+        uses: .
+        with:
+          path: ${{ runner.temp }}/md/dirty.md
+          config: tests/fixtures/rumdl.toml
+          report-type: annotations
+          fail-on-error: "false"
+          output-file: ${{ runner.temp }}/out/annotations.txt
+      - name: Assert GitHub annotation format
+        run: |
+          f="$RUNNER_TEMP/out/annotations.txt"
+          cat "$f"
+          if ! grep -qE '::(error|warning|notice)' "$f"; then
+            echo "FAIL: no GitHub annotation lines"
+            exit 1
+          fi
+          if ! grep -q 'MD018' "$f"; then
+            echo "FAIL: MD018 missing"
+            exit 1
+          fi
+          echo "PASS"

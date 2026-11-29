@@ -1,0 +1,39 @@
+name: Test fail-on-error false
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Create markdown with a violation
+        run: |
+          mkdir -p "$RUNNER_TEMP/md"
+          printf '# Title\n\n##Sub\n\nText.\n' > "$RUNNER_TEMP/md/dirty.md"
+      - id: action
+        uses: .
+        with:
+          path: ${{ runner.temp }}/md/dirty.md
+          config: tests/fixtures/rumdl.toml
+          fail-on-error: "false"
+          output-file: ${{ runner.temp }}/out/nested/results.txt
+      - name: Assert violations recorded in output file
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "FAIL: expected success"
+            exit 1
+          fi
+          f="$RUNNER_TEMP/out/nested/results.txt"
+          if [ ! -f "$f" ]; then
+            echo "FAIL: output file missing"
+            exit 1
+          fi
+          cat "$f"
+          if ! grep -q 'MD018' "$f"; then
+            echo "FAIL: MD018 not in output file"
+            exit 1
+          fi
+          echo "PASS"
