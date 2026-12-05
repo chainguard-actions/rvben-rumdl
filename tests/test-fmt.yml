@@ -1,0 +1,36 @@
+name: Test fmt rewrites files
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare file to format
+        run: |
+          mkdir -p "$RUNNER_TEMP/fmt"
+          cp tests/fixtures/rumdl-action/trailing.md "$RUNNER_TEMP/fmt/doc.md"
+          if ! grep -qE ' +$' "$RUNNER_TEMP/fmt/doc.md"; then
+            echo "SETUP FAIL: fixture has no trailing spaces"
+            exit 1
+          fi
+      - id: action
+        uses: .
+        with:
+          command: fmt
+          path: ${{ runner.temp }}/fmt/doc.md
+          config: tests/fixtures/rumdl-action/rumdl.toml
+      - name: Assert file was rewritten
+        run: |
+          f="$RUNNER_TEMP/fmt/doc.md"
+          echo "--- formatted ---"
+          cat -A "$f"
+          if grep -qE ' +$' "$f"; then
+            echo "FAIL: trailing spaces still present"
+            exit 1
+          fi
+          if ! grep -q "This line has trailing spaces." "$f"; then
+            echo "FAIL: content lost"
+            exit 1
+          fi
+          echo "PASS"

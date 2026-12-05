@@ -1,0 +1,5 @@
+[global]
+respect-gitignore = false
+
+[MD013]
+line-length = 200

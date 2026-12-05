@@ -1,0 +1,37 @@
+name: Test install-only mode
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: action
+        uses: .
+        with:
+          install-only: "true"
+          # Would fail if linting ran, proving lint is skipped
+          path: tests/fixtures/rumdl-action/bad.md
+      - name: Assert rumdl is on PATH and outputs set
+        env:
+          VERSION: ${{ steps.action.outputs.rumdl-version }}
+          RUMDL_PATH: ${{ steps.action.outputs.rumdl-path }}
+        run: |
+          echo "version: $VERSION"
+          echo "path: $RUMDL_PATH"
+          if [ -z "$VERSION" ]; then
+            echo "FAIL: rumdl-version empty"
+            exit 1
+          fi
+          if ! command -v rumdl; then
+            echo "FAIL: rumdl not on PATH"
+            exit 1
+          fi
+          out="$(rumdl --version)"
+          echo "rumdl --version: $out"
+          if [ "${out#rumdl }" != "$VERSION" ]; then
+            echo "FAIL: PATH rumdl version differs from output"
+            exit 1
+          fi
+          rumdl check tests/fixtures/rumdl-action/clean.md --config tests/fixtures/rumdl-action/rumdl.toml
+          echo "PASS"

@@ -1,0 +1,24 @@
+name: Test extra args disable a rule
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: action
+        uses: .
+        with:
+          path: tests/fixtures/rumdl-action/bad.md
+          config: tests/fixtures/rumdl-action/rumdl.toml
+          args: --disable MD018
+      - name: Assert success
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" != "success" ]; then
+            echo "FAIL: expected success with MD018 disabled"
+            exit 1
+          fi
+          echo "PASS"

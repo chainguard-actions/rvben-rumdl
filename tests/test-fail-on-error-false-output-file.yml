@@ -1,0 +1,33 @@
+name: Test fail-on-error false with output file
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - id: action
+        uses: .
+        with:
+          path: tests/fixtures/rumdl-action/bad.md
+          config: tests/fixtures/rumdl-action/rumdl.toml
+          fail-on-error: "false"
+          output-file: rumdl-out/nested/results.txt
+      - name: Assert output file has violations
+        run: |
+          f="$GITHUB_WORKSPACE/rumdl-out/nested/results.txt"
+          if [ ! -f "$f" ]; then
+            echo "FAIL: output file not written"
+            exit 1
+          fi
+          echo "--- contents ---"
+          cat "$f"
+          if ! grep -q "MD018" "$f"; then
+            echo "FAIL: expected MD018 violation in results"
+            exit 1
+          fi
+          if ! grep -q "bad.md" "$f"; then
+            echo "FAIL: expected bad.md in results"
+            exit 1
+          fi
+          echo "PASS"
