@@ -1,0 +1,30 @@
+name: Test fmt rewrites files
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare unformatted markdown
+        run: |
+          mkdir -p "$RUNNER_TEMP/md"
+          printf '[global]\n' > "$RUNNER_TEMP/md/rumdl.toml"
+          printf '# Title\n\n\n\nSome text.\n' > "$RUNNER_TEMP/md/bad.md"
+      - id: action
+        uses: .
+        with:
+          command: fmt
+          path: ${{ runner.temp }}/md/bad.md
+          config: ${{ runner.temp }}/md/rumdl.toml
+      - name: Assert file was rewritten
+        run: |
+          f="$RUNNER_TEMP/md/bad.md"
+          cat -A "$f"
+          if grep -Pzq '\n\n\n' "$f"; then
+            echo "FAIL: multiple blank lines still present"; exit 1
+          fi
+          if ! grep -q "Some text." "$f"; then
+            echo "FAIL: content lost"; exit 1
+          fi
+          echo "PASS"

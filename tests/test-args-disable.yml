@@ -1,0 +1,27 @@
+name: Test extra args disable rule with annotations
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare markdown with only MD012 violation
+        run: |
+          mkdir -p "$RUNNER_TEMP/md"
+          printf '[global]\n' > "$RUNNER_TEMP/md/rumdl.toml"
+          printf '# Title\n\n\n\nSome text.\n' > "$RUNNER_TEMP/md/bad.md"
+      - id: action
+        uses: .
+        with:
+          path: ${{ runner.temp }}/md/bad.md
+          config: ${{ runner.temp }}/md/rumdl.toml
+          report-type: annotations
+          args: --disable MD012
+      - name: Assert success
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" != "success" ]; then echo "FAIL"; exit 1; fi
+          echo "PASS"

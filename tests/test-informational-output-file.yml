@@ -1,0 +1,29 @@
+name: Test fail-on-error false with output file
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare markdown with violations
+        run: |
+          mkdir -p "$RUNNER_TEMP/md"
+          printf '[global]\n' > "$RUNNER_TEMP/md/rumdl.toml"
+          printf '# Title\n\n\n\nSome text.\n' > "$RUNNER_TEMP/md/bad.md"
+      - id: action
+        uses: .
+        with:
+          path: ${{ runner.temp }}/md/bad.md
+          config: ${{ runner.temp }}/md/rumdl.toml
+          fail-on-error: "false"
+          output-file: ${{ runner.temp }}/out/results.txt
+      - name: Assert output file contains violation
+        run: |
+          f="$RUNNER_TEMP/out/results.txt"
+          if [ ! -f "$f" ]; then echo "FAIL: output file missing"; exit 1; fi
+          cat "$f"
+          if ! grep -q "MD012" "$f"; then
+            echo "FAIL: expected MD012 in results"; exit 1
+          fi
+          echo "PASS"
