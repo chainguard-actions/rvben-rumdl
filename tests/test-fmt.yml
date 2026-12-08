@@ -1,0 +1,31 @@
+name: Test fmt rewrites files
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare file to format
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/fmt-work"
+          cp "$GITHUB_WORKSPACE/tests/fixtures/bad.md" "$GITHUB_WORKSPACE/fmt-work/doc.md"
+      - id: action
+        uses: .
+        with:
+          command: fmt
+          path: fmt-work/doc.md
+          config: tests/fixtures/rumdl.toml
+          fail-on-error: "false"
+      - name: Assert file was rewritten
+        run: |
+          cat "$GITHUB_WORKSPACE/fmt-work/doc.md"
+          if cmp -s "$GITHUB_WORKSPACE/tests/fixtures/bad.md" "$GITHUB_WORKSPACE/fmt-work/doc.md"; then
+            echo "FAIL: file was not modified by fmt"
+            exit 1
+          fi
+          if ! grep -q "^# Bad Heading" "$GITHUB_WORKSPACE/fmt-work/doc.md"; then
+            echo "FAIL: expected heading to be fixed"
+            exit 1
+          fi
+          echo "PASS"
