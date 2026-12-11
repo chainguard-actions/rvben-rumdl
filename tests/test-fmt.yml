@@ -1,0 +1,28 @@
+name: Test fmt rewrites file
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Prepare scratch copy
+        run: |
+          mkdir -p fmt-scratch
+          cp tests/fixtures/bad/bad.md fmt-scratch/bad.md
+      - id: action
+        uses: .
+        with:
+          command: fmt
+          path: fmt-scratch/bad.md
+          fail-on-error: "false"
+      - name: Assert file was rewritten
+        run: |
+          cat fmt-scratch/bad.md
+          if cmp -s tests/fixtures/bad/bad.md fmt-scratch/bad.md; then
+            echo "FAIL: file was not modified"; exit 1
+          fi
+          if grep -q ' $' fmt-scratch/bad.md; then
+            echo "FAIL: trailing spaces remain"; exit 1
+          fi
+          echo "PASS"
