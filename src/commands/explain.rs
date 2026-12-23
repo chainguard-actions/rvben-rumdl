@@ -1,0 +1,79 @@
+//! Handler for the `explain` command.
+
+use colored::*;
+
+use rumdl_lib::config as rumdl_config;
+use rumdl_lib::exit_codes::exit;
+use rumdl_lib::utils::code_block_utils::CodeBlockUtils;
+
+/// Both CLI commands use the rule pages shipped with this binary.
+pub(super) fn documentation(code: &str) -> &'static str {
+    macro_rules! pages {
+        ($($number:literal),+ $(,)?) => {
+            match code {
+                $(concat!("MD", $number) => include_str!(concat!("../../docs/md", $number, ".md")),)+
+                _ => {
+                    eprintln!("Missing embedded documentation for {code}.");
+                    exit::tool_error();
+                }
+            }
+        };
+    }
+
+    pages!(
+        "001", "003", "004", "005", "007", "009", "010", "011", "012", "013", "014", "018", "019", "020", "021", "022",
+        "023", "024", "025", "026", "027", "028", "029", "030", "031", "032", "033", "034", "035", "036", "037", "038",
+        "039", "040", "041", "042", "043", "044", "045", "046", "047", "048", "049", "050", "051", "052", "053", "054",
+        "055", "056", "057", "058", "059", "060", "061", "062", "063", "064", "065", "066", "067", "068", "069", "070",
+        "071", "072", "073", "074", "075", "076", "077", "078", "079", "080", "081", "082", "083", "084", "085", "086",
+        "087", "088", "089", "090", "091", "092", "093", "094", "095", "096", "097", "098", "099", "100", "101", "102",
+    )
+}
+
+/// Handle the explain command: show detailed rule documentation.
+pub fn handle_explain(rule_query: &str) {
+    let default_config = rumdl_config::Config::default();
+    let all_rules = rumdl_lib::rules::all_rules(&default_config);
+
+    let Some(rule) = super::rule::find_rule(&all_rules, rule_query) else {
+        eprintln!("{}: Rule '{}' not found.", "Error".red().bold(), rule_query);
+        eprintln!("\nUse 'rumdl rule' to see all available rules.");
+        exit::tool_error();
+    };
+
+    let rule_name = rule.name();
+    let page = documentation(rule_name);
+    println!("{}", format!("{} - {}", rule_name, rule.description()).bold());
+    println!();
+
+    // Replace the page title with the rule summary and leave examples verbatim.
+    let blocks = CodeBlockUtils::detect_code_blocks(page);
+    let mut lines = page.split_inclusive('\n');
+    let mut offset = lines.next().map_or(0, str::len);
+    for raw in lines {
+        let line = raw.trim_end_matches(['\r', '\n']);
+        if CodeBlockUtils::is_in_code_block(&blocks, offset) {
+            println!("{line}");
+        } else if let Some(heading) = line.strip_prefix("## ") {
+            println!("\n{}", heading.bold().underline());
+        } else if let Some(heading) = line.strip_prefix("### ") {
+            println!("\n{}", heading.bold());
+        } else {
+            println!("{line}");
+        }
+        offset += raw.len();
+    }
+
+    if let Some((_, config_section)) = rule.default_config_section() {
+        let mut defaults = toml::Table::new();
+        defaults.insert(rule_name.to_string(), config_section);
+        let config_str = toml::to_string_pretty(&defaults).unwrap_or_else(|e| {
+            eprintln!("Failed to serialize default configuration for {rule_name}: {e}");
+            exit::tool_error();
+        });
+        println!("\n{}", "Default Configuration:".bold());
+        for line in config_str.lines() {
+            println!("{}", line.dimmed());
+        }
+    }
+}
