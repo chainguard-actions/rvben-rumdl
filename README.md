@@ -27,6 +27,7 @@ Hardened by [Chainguard](https://www.chainguard.dev) from the upstream action at
 | v0.4.1 | [`v0.4.1`](https://github.com/chainguard-actions/rvben-rumdl/tree/v0.4.1) | [`73309ec`](https://github.com/rvben/rumdl/commit/73309ec4f5dc4a9676f0b0f9ecab2ce8cb7ce714) | [`HARDENING.md`](https://github.com/chainguard-actions/rvben-rumdl/blob/v0.4.1/HARDENING.md) |
 | v0.4.2 | [`v0.4.2`](https://github.com/chainguard-actions/rvben-rumdl/tree/v0.4.2) | [`237760b`](https://github.com/rvben/rumdl/commit/237760b9734bb27a55594226f9a5aa91eeb33d90) | [`HARDENING.md`](https://github.com/chainguard-actions/rvben-rumdl/blob/v0.4.2/HARDENING.md) |
 | v0.4.3 | [`v0.4.3`](https://github.com/chainguard-actions/rvben-rumdl/tree/v0.4.3) | [`205caed`](https://github.com/rvben/rumdl/commit/205caedb219a954402c061503bf9402bf0d90d8b) | [`HARDENING.md`](https://github.com/chainguard-actions/rvben-rumdl/blob/v0.4.3/HARDENING.md) |
+| v0.4.4 | [`v0.4.4`](https://github.com/chainguard-actions/rvben-rumdl/tree/v0.4.4) | [`fd5cb6d`](https://github.com/rvben/rumdl/commit/fd5cb6dbca46cf91637c55567dbda6bfcdc20b06) | [`HARDENING.md`](https://github.com/chainguard-actions/rvben-rumdl/blob/v0.4.4/HARDENING.md) |
 
 ## Privacy
 
